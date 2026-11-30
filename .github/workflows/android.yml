@@ -40,9 +40,18 @@ jobs:
           name: MeusEstudos-apk
           path: MeusEstudos.apk
 
-      - name: Publicar na página de Releases (quando houver tag)
-        if: startsWith(github.ref, 'refs/tags/v')
+      - name: Ler a versão do app
+        id: versao
+        run: |
+          V=$(grep -oP 'versionName = "\K[^"]+' app/build.gradle.kts)
+          echo "nome=$V" >> "$GITHUB_OUTPUT"
+
+      - name: Publicar na página de Releases
+        if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
+          tag_name: v${{ steps.versao.outputs.nome }}
+          name: Meus Estudos ${{ steps.versao.outputs.nome }}
+          target_commitish: ${{ github.sha }}
           files: MeusEstudos.apk
           generate_release_notes: true

@@ -44,18 +44,13 @@ Os dados ficam só no celular. O app não usa internet, exceto para abrir o site
 Requisitos: Android Studio (Koala ou mais novo) ou JDK 17.
 
 ```bash
-git clone https://github.com/TiBelleck/meus-estudos-app.git
-cd meus-estudos-app
+git clone https://github.com/TiBelleck/Meus-Estudos-App.git
+cd Meus-Estudos-App
 ./gradlew assembleDebug
 # APK em app/build/outputs/apk/debug/app-debug.apk
 ```
 
-Para publicar uma nova versão na página de Releases, crie uma tag:
-
-```bash
-git tag v1.0.0
-git push origin v1.0.0
-```
+A cada envio para a branch `main`, o GitHub Actions compila o app e publica o APK na release da versão definida em `versionName` (`app/build.gradle.kts`). Para lançar uma versão nova, aumente `versionCode` e `versionName`.
 
 ## Estrutura do código
 

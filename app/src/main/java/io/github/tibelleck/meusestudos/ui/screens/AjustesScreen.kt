@@ -127,7 +127,7 @@ fun AjustesScreen(vm: AppViewModel, onBack: () -> Unit) {
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         OutlinedButton(
-            onClick = { openUrl(context, "https://github.com/TiBelleck/meus-estudos-app") },
+            onClick = { openUrl(context, "https://github.com/TiBelleck/Meus-Estudos-App") },
             shape = RectangleShape,
             modifier = Modifier.padding(top = 10.dp, bottom = 24.dp),
         ) { Text("Ver o código no GitHub") }
