@@ -5,7 +5,16 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.widget.Toast
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -90,4 +99,109 @@ fun LabeledBar(label: String, value: String, fraction: Float, modifier: Modifier
             strokeCap = StrokeCap.Butt,
         )
     }
+}
+
+@Composable
+fun BackRow(onBack: () -> Unit) {
+    androidx.compose.foundation.layout.Row(verticalAlignment = Alignment.CenterVertically) {
+        androidx.compose.material3.IconButton(onClick = onBack) {
+            androidx.compose.material3.Icon(
+                androidx.compose.material.icons.Icons.AutoMirrored.Filled.ArrowBack,
+                contentDescription = "Voltar",
+            )
+        }
+        Text("Voltar", fontWeight = FontWeight.SemiBold)
+    }
+}
+
+fun kindLabel(kind: String): String = when (kind) {
+    io.github.tibelleck.meusestudos.data.Kind.CURSO -> "CURSO"
+    io.github.tibelleck.meusestudos.data.Kind.PROJETO -> "PROJETO"
+    io.github.tibelleck.meusestudos.data.Kind.MARCO -> "MARCO"
+    io.github.tibelleck.meusestudos.data.Kind.REVISAO -> "REVISÃO"
+    else -> "TAREFA"
+}
+
+/** Etiqueta pequena com borda, como numa placa de horário. */
+@Composable
+fun Tag(text: String, strong: Boolean = false) {
+    val color = if (strong) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+    Text(
+        text,
+        fontSize = 11.sp,
+        fontWeight = FontWeight.Bold,
+        letterSpacing = 0.5.sp,
+        color = color,
+        modifier = Modifier
+            .border(1.dp, color)
+            .padding(horizontal = 5.dp, vertical = 1.dp),
+    )
+}
+
+/** Quadrado de marcar, grande o bastante para o dedo. */
+@Composable
+fun CheckSquare(checked: Boolean, label: String, onToggle: () -> Unit) {
+    val red = MaterialTheme.colorScheme.primary
+    Box(
+        Modifier
+            .size(44.dp)
+            .border(2.dp, if (checked) red else MaterialTheme.colorScheme.onBackground)
+            .background(if (checked) red else Color.Transparent)
+            .clickable(onClickLabel = label, onClick = onToggle)
+            .semantics { stateDescription = if (checked) "feito" else "não feito" },
+        contentAlignment = Alignment.Center,
+    ) {
+        if (checked) Text("OK", color = Color.White, fontWeight = FontWeight.ExtraBold, fontSize = 14.sp)
+    }
+}
+
+/** Uma linha do cronograma: quadrado de marcar, etiqueta, título e detalhe. */
+@Composable
+fun StepRow(
+    step: io.github.tibelleck.meusestudos.data.Step,
+    caption: String?,
+    onToggle: () -> Unit,
+    onOpen: (() -> Unit)?,
+) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .then(if (onOpen != null) Modifier.clickable(onClick = onOpen) else Modifier)
+            .padding(vertical = 12.dp),
+        verticalAlignment = Alignment.Top,
+    ) {
+        CheckSquare(step.done, "Marcar ${step.title}", onToggle)
+        Spacer(Modifier.width(12.dp))
+        Column(Modifier.weight(1f)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Tag(kindLabel(step.kind), strong = step.kind == io.github.tibelleck.meusestudos.data.Kind.MARCO)
+                if (caption != null) {
+                    Spacer(Modifier.width(8.dp))
+                    Text(caption, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+            Spacer(Modifier.height(4.dp))
+            Text(
+                step.title,
+                fontWeight = FontWeight.SemiBold,
+                fontSize = 16.sp,
+                lineHeight = 21.sp,
+                color = if (step.done) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onBackground,
+                textDecoration = if (step.done) TextDecoration.LineThrough else null,
+            )
+            if (step.detail.isNotBlank() && !step.done) {
+                Text(step.detail, fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            if (onOpen != null && !step.done) {
+                Text(
+                    "Abrir →",
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.padding(top = 4.dp),
+                )
+            }
+        }
+    }
+    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
 }

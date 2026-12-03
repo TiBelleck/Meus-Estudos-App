@@ -54,7 +54,8 @@ fun CronometroScreen(vm: AppViewModel) {
     val courses by vm.courses.collectAsStateWithLifecycle()
     val sessions by vm.sessions.collectAsStateWithLifecycle()
     val start by vm.timerStart.collectAsStateWithLifecycle()
-    val selectedId by vm.timerCourse.collectAsStateWithLifecycle()
+    val projects by vm.projects.collectAsStateWithLifecycle()
+    val topic by vm.timerTopic.collectAsStateWithLifecycle()
 
     var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
     LaunchedEffect(start) {
@@ -65,8 +66,15 @@ fun CronometroScreen(vm: AppViewModel) {
     }
     val running = start > 0L
     val elapsed = if (running) now - start else 0L
-    val selected = courses.firstOrNull { it.id == selectedId }
-    val byId = remember(courses) { courses.associateBy { it.id } }
+    val courseById = remember(courses) { courses.associateBy { it.id } }
+    val projectById = remember(projects) { projects.associateBy { it.id } }
+    val t = topic
+    val selectedName = when {
+        t == null -> null
+        t.startsWith("c:") -> courseById[t.removePrefix("c:")]?.name
+        t.startsWith("p:") -> projectById[t.removePrefix("p:")]?.let { "Projeto: ${it.title}" }
+        else -> null
+    }
 
     Column(
         Modifier
@@ -79,7 +87,7 @@ fun CronometroScreen(vm: AppViewModel) {
         // Escolha do curso
         var expanded by remember { mutableStateOf(false) }
         Text(
-            "Curso que você vai estudar",
+            "O que você vai estudar",
             fontSize = 14.sp,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(top = 12.dp, bottom = 6.dp),
@@ -90,18 +98,29 @@ fun CronometroScreen(vm: AppViewModel) {
                 shape = RectangleShape,
                 modifier = Modifier.fillMaxWidth(),
             ) {
-                Text(selected?.name ?: "Escolher curso", maxLines = 2)
+                Text(selectedName ?: "Escolher curso ou projeto", maxLines = 2)
             }
             DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
-                courses.filter { !it.done || it.id == selectedId }.forEach { course ->
+                DropdownMenuItem(
+                    text = { Text("Formação em Análise de Dados (Alex Lage)") },
+                    onClick = { vm.selectTopic("c:alexlage"); expanded = false },
+                )
+                courses.filter { (!it.done || "c:${it.id}" == topic) && it.id != "alexlage" && !it.optional }.forEach { course ->
                     DropdownMenuItem(
-                        text = { Text("F${course.phase} · ${course.name}") },
-                        onClick = {
-                            vm.selectTimerCourse(course.id)
-                            expanded = false
-                        },
+                        text = { Text("E${course.stage} · ${course.name}") },
+                        onClick = { vm.selectTopic("c:${course.id}"); expanded = false },
                     )
                 }
+                projects.forEach { p ->
+                    DropdownMenuItem(
+                        text = { Text("Projeto · ${p.title}") },
+                        onClick = { vm.selectTopic("p:${p.id}"); expanded = false },
+                    )
+                }
+                DropdownMenuItem(
+                    text = { Text("Outro (exercícios, revisão, leitura)") },
+                    onClick = { vm.selectTopic(null); expanded = false },
+                )
             }
         }
 
@@ -166,7 +185,7 @@ fun CronometroScreen(vm: AppViewModel) {
             Button(
                 onClick = {
                     val m = manual.toIntOrNull() ?: 0
-                    vm.addManualSession(selectedId, m)
+                    vm.addManualSession(m)
                     manual = ""
                     toast(context, "Adicionado: ${formatMinutes(m)}")
                 },
@@ -178,7 +197,7 @@ fun CronometroScreen(vm: AppViewModel) {
         // Histórico
         SectionTitle("Últimas sessões")
         if (sessions.isEmpty()) {
-            Text("Nenhuma sessão ainda. Escolha um curso e toque em Iniciar.",
+            Text("Nenhuma sessão ainda. Escolha o que vai estudar e toque em Iniciar.",
                 color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         val fmt = remember { DateTimeFormatter.ofPattern("dd/MM HH:mm") }
@@ -189,7 +208,10 @@ fun CronometroScreen(vm: AppViewModel) {
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Column(Modifier.weight(1f)) {
-                    Text(byId[s.courseId]?.name ?: "Sem curso", fontWeight = FontWeight.SemiBold, maxLines = 1)
+                    val label = s.courseId?.let { courseById[it]?.name }
+                        ?: s.projectId?.let { projectById[it]?.title?.let { t -> "Projeto: $t" } }
+                        ?: "Estudo geral"
+                    Text(label, fontWeight = FontWeight.SemiBold, maxLines = 1)
                     Text(date, fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 Text(formatMinutes(s.minutes), fontWeight = FontWeight.Bold)

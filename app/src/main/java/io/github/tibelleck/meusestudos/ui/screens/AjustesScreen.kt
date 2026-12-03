@@ -1,6 +1,7 @@
 package io.github.tibelleck.meusestudos.ui.screens
 
 import android.Manifest
+import android.app.DatePickerDialog
 import android.app.TimePickerDialog
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -32,7 +33,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.github.tibelleck.meusestudos.BuildConfig
 import io.github.tibelleck.meusestudos.notify.Reminders
+import java.time.LocalDate
+import java.time.format.DateTimeFormatter
 import io.github.tibelleck.meusestudos.ui.AppViewModel
 
 @Composable
@@ -68,7 +72,7 @@ fun AjustesScreen(vm: AppViewModel, onBack: () -> Unit) {
             Column(Modifier.weight(1f)) {
                 Text("Avisar nos dias de estudo", fontWeight = FontWeight.SemiBold)
                 Text(
-                    "Segunda, quarta, sexta e sábado",
+                    "Segunda a sábado. Domingo é folga.",
                     fontSize = 14.sp,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -89,7 +93,7 @@ fun AjustesScreen(vm: AppViewModel, onBack: () -> Unit) {
         }
 
         TimeRow(
-            label = "Segunda, quarta e sexta",
+            label = "Segunda a sexta",
             hour = s.weekdayHour,
             minute = s.weekdayMinute,
             onClick = { pickTime(s.weekdayHour, s.weekdayMinute) { h, m -> vm.setWeekdayTime(h, m) } },
@@ -113,7 +117,33 @@ fun AjustesScreen(vm: AppViewModel, onBack: () -> Unit) {
             OutlinedButton(onClick = { vm.setGoalHours(s.goalHours + 1) }, shape = RectangleShape) { Text("+") }
         }
         Text(
-            "Com 6 h por semana o plano leva uns 7 meses. Com 9 a 10 h, uns 4 a 5 meses.",
+            "O cronograma foi pensado para 8 h por semana: 3 h de trilha (seg, qua, sex), 2 h da Formação (ter, qui) e 3 h de projeto no sábado. " +
+                "Com menos horas, mude a data de início ou aceite que algumas semanas vão se esticar.",
+            fontSize = 14.sp,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(top = 8.dp),
+        )
+
+        SectionTitle("Início do cronograma")
+        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+            Text(
+                "Começa na segunda, " + s.startDate.format(DateTimeFormatter.ofPattern("dd/MM/yyyy")),
+                modifier = Modifier.weight(1f),
+            )
+            OutlinedButton(
+                onClick = {
+                    DatePickerDialog(
+                        context,
+                        { _, y, m, d -> vm.setStartDate(LocalDate.of(y, m + 1, d)) },
+                        s.startDate.year, s.startDate.monthValue - 1, s.startDate.dayOfMonth,
+                    ).show()
+                },
+                shape = RectangleShape,
+            ) { Text("Mudar") }
+        }
+        Text(
+            "Atrasou ou vai pausar? Mude a data de início: as semanas de todas as tarefas andam juntas e nada do que você marcou se perde. " +
+                "Qualquer dia escolhido vira a segunda-feira daquela semana.",
             fontSize = 14.sp,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(top = 8.dp),
@@ -121,8 +151,8 @@ fun AjustesScreen(vm: AppViewModel, onBack: () -> Unit) {
 
         SectionTitle("Sobre")
         Text(
-            "Meus Estudos 1.0 — app de código aberto feito em Kotlin com Jetpack Compose e Room. " +
-                "Seus dados ficam só neste celular.",
+            "Meus Estudos ${BuildConfig.VERSION_NAME} — app de código aberto feito em Kotlin com Jetpack Compose e Room. " +
+                "Seus dados ficam só neste celular. Faça uma cópia de segurança em Progresso de vez em quando.",
             fontSize = 14.sp,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )

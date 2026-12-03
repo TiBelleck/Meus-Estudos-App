@@ -1,6 +1,8 @@
 package io.github.tibelleck.meusestudos.ui.screens
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -15,8 +17,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -32,31 +33,55 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.github.tibelleck.meusestudos.data.Kind
 import io.github.tibelleck.meusestudos.data.Seed
+import io.github.tibelleck.meusestudos.data.Step
 import io.github.tibelleck.meusestudos.ui.AppViewModel
 import io.github.tibelleck.meusestudos.util.dayName
 import io.github.tibelleck.meusestudos.util.formatMinutes
 import io.github.tibelleck.meusestudos.util.minutesInWeek
 import io.github.tibelleck.meusestudos.util.mondayOf
+import io.github.tibelleck.meusestudos.util.monthKey
 import io.github.tibelleck.meusestudos.util.monthName
 import io.github.tibelleck.meusestudos.util.planFor
+import io.github.tibelleck.meusestudos.util.planWeek
+import io.github.tibelleck.meusestudos.util.shortDate
+import io.github.tibelleck.meusestudos.util.weekRange
 import java.time.LocalDate
 
+/** Para onde leva o toque numa tarefa. */
+class StepNav(
+    val onCourse: (String) -> Unit,
+    val onProject: (String) -> Unit,
+    val onReview: () -> Unit,
+)
+
+fun stepOpener(step: Step, nav: StepNav, openLink: (String) -> Unit): (() -> Unit)? {
+    if (step.kind == Kind.REVISAO) return nav.onReview
+    val projectId = step.projectId
+    if (projectId != null) return { nav.onProject(projectId) }
+    val courseId = step.courseId
+    if (courseId != null) return { nav.onCourse(courseId) }
+    val url = step.url
+    if (url.isNotBlank()) return { openLink(url) }
+    return null
+}
+
 @Composable
-fun HojeScreen(
-    vm: AppViewModel,
-    onOpenCourse: (String) -> Unit,
-    onStudy: () -> Unit,
-    onSettings: () -> Unit,
-) {
-    val courses by vm.courses.collectAsStateWithLifecycle()
-    val sessions by vm.sessions.collectAsStateWithLifecycle()
-    val settings by vm.settings.collectAsStateWithLifecycle()
+fun HojeScreen(vm: AppViewModel, nav: StepNav, onStudy: () -> Unit, onSettings: () -> Unit) {
     val context = LocalContext.current
+    val steps by vm.steps.collectAsStateWithLifecycle()
+    val sessions by vm.sessions.collectAsStateWithLifecycle()
+    val reviews by vm.reviews.collectAsStateWithLifecycle()
+    val settings by vm.settings.collectAsStateWithLifecycle()
+
     val today = LocalDate.now()
-    val next = courses.firstOrNull { !it.done }
-    val weekMinutes = minutesInWeek(sessions, mondayOf(today))
-    val goalMinutes = settings.goalHours * 60
+    val start = settings.startDate
+    val week = planWeek(start, today)
+    val planned = steps.filter { it.week > 0 }
+    val next = planned.firstOrNull { !it.done }
+    val stage = Seed.stages.firstOrNull { week in it.firstWeek..it.lastWeek }
+    val openLink: (String) -> Unit = { openUrl(context, it) }
 
     Column(
         Modifier
@@ -65,98 +90,140 @@ fun HojeScreen(
             .padding(horizontal = 16.dp, vertical = 8.dp),
     ) {
         ScreenHeader("Meus Estudos") {
-            IconButton(onClick = onSettings) {
-                Icon(Icons.Filled.Settings, contentDescription = "Ajustes e lembretes")
-            }
+            IconButton(onClick = onSettings) { Icon(Icons.Filled.Settings, contentDescription = "Ajustes") }
         }
 
-        // O dia de hoje, em letra grande
-        Row(verticalAlignment = Alignment.Bottom, modifier = Modifier.padding(top = 12.dp)) {
+        // ---------- Dia em letra grande ----------
+        Row(verticalAlignment = Alignment.Bottom, modifier = Modifier.padding(top = 8.dp)) {
             Text(
                 "%02d".format(today.dayOfMonth),
                 fontSize = 96.sp,
-                lineHeight = 90.sp,
+                lineHeight = 88.sp,
                 fontWeight = FontWeight.Black,
                 color = MaterialTheme.colorScheme.primary,
             )
-            Spacer(Modifier.width(16.dp))
+            Spacer(Modifier.width(14.dp))
             Column(Modifier.padding(bottom = 10.dp)) {
-                Text(dayName(today), fontSize = 30.sp, fontWeight = FontWeight.ExtraBold)
-                Text(
-                    "${monthName(today)} de ${today.year}",
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+                Text(dayName(today), fontSize = 28.sp, fontWeight = FontWeight.ExtraBold)
+                Text("${monthName(today)} de ${today.year}", color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
+        HorizontalDivider(thickness = 3.dp, color = MaterialTheme.colorScheme.onBackground)
         Text(
-            "Plano de hoje: ${planFor(today.dayOfWeek)}",
+            buildPlanText(today),
             fontSize = 17.sp,
-            modifier = Modifier.padding(top = 8.dp, bottom = 16.dp),
+            modifier = Modifier.padding(vertical = 12.dp),
         )
 
-        // Próximo curso
-        Card(
-            shape = RectangleShape,
-            colors = CardDefaults.cardColors(
-                containerColor = MaterialTheme.colorScheme.inverseSurface,
-                contentColor = MaterialTheme.colorScheme.inverseOnSurface,
-            ),
-            modifier = Modifier.fillMaxWidth(),
-        ) {
-            Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                if (next != null) {
-                    val phase = Seed.phases.firstOrNull { it.number == next.phase }
-                    Text(
-                        "Próximo curso · Fase ${next.phase}${phase?.let { " — ${it.title}" } ?: ""}",
-                        fontSize = 13.sp,
-                    )
-                    Text(next.name, fontSize = 24.sp, lineHeight = 28.sp, fontWeight = FontWeight.ExtraBold)
-                    Text(
-                        "${next.org} · ${next.duration} · ${next.language} · Certificado: ${next.certificate}",
-                        fontSize = 14.sp,
-                    )
-                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        // ---------- Onde estou no cronograma ----------
+        val where = when {
+            week <= 0 -> "O cronograma começa na segunda, ${shortDate(start)}. Até lá, instale o ambiente com calma."
+            stage != null -> "Semana $week · ${weekRange(start, week)}\nEtapa ${stage.number} — ${stage.title}"
+            next == null -> "Cronograma concluído."
+            else -> "Semana $week · além do cronograma. Termine as tarefas que ficaram."
+        }
+        Text(where, fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
+
+        // ---------- Próxima tarefa ----------
+        if (next != null) {
+            val late = if (week > 0) week - next.week else 0
+            Column(
+                Modifier
+                    .padding(top = 14.dp)
+                    .fillMaxWidth()
+                    .background(MaterialTheme.colorScheme.inverseSurface)
+                    .padding(18.dp),
+            ) {
+                val onDark = MaterialTheme.colorScheme.inverseOnSurface
+                Text("Próxima tarefa · ${kindLabel(next.kind)}", fontSize = 13.sp, color = onDark.copy(alpha = 0.75f))
+                Text(next.title, fontSize = 23.sp, lineHeight = 27.sp, fontWeight = FontWeight.ExtraBold, color = onDark)
+                if (next.detail.isNotBlank()) {
+                    Text(next.detail, fontSize = 14.sp, color = onDark.copy(alpha = 0.85f), modifier = Modifier.padding(top = 4.dp))
+                }
+                Text(
+                    when {
+                        late >= 2 -> "Prevista para a semana ${next.week}. Está $late semanas atrás — tudo bem, siga a ordem e, se precisar, mude a data de início em Ajustes."
+                        late == 1 -> "Prevista para a semana passada."
+                        else -> "Prevista para a semana ${next.week} (${weekRange(start, next.week)})."
+                    },
+                    fontSize = 13.sp,
+                    color = onDark.copy(alpha = 0.75f),
+                    modifier = Modifier.padding(top = 8.dp),
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.padding(top = 12.dp)) {
+                    val open = stepOpener(next, nav, openLink)
+                    if (open != null) {
                         Button(
-                            onClick = { openUrl(context, next.url) },
+                            onClick = open,
                             shape = RectangleShape,
-                        ) { Text("Abrir curso") }
-                        OutlinedButton(
-                            onClick = { onOpenCourse(next.id) },
-                            shape = RectangleShape,
-                            colors = ButtonDefaults.outlinedButtonColors(
-                                contentColor = MaterialTheme.colorScheme.inverseOnSurface,
-                            ),
-                        ) { Text("Detalhes") }
+                            colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary),
+                        ) { Text("Abrir") }
                     }
-                } else if (courses.isNotEmpty()) {
-                    Text("Você concluiu todos os cursos do plano!", fontSize = 22.sp, fontWeight = FontWeight.ExtraBold)
-                    Text("Atualize o LinkedIn e escolha os próximos.")
-                } else {
-                    Text("Carregando o plano…")
+                    OutlinedButton(
+                        onClick = { vm.toggleStep(next) },
+                        shape = RectangleShape,
+                        colors = ButtonDefaults.outlinedButtonColors(contentColor = onDark),
+                    ) { Text("Feito") }
                 }
             }
         }
 
-        // Semana
-        Spacer(Modifier.height(20.dp))
+        // ---------- Horas da semana ----------
+        val minutes = minutesInWeek(sessions, mondayOf(today))
         LabeledBar(
-            label = "Esta semana",
-            value = "${formatMinutes(weekMinutes)} de ${settings.goalHours} h",
-            fraction = if (goalMinutes > 0) weekMinutes.toFloat() / goalMinutes else 0f,
+            label = "Horas desta semana",
+            value = "${formatMinutes(minutes)} de ${settings.goalHours} h",
+            fraction = minutes / (settings.goalHours * 60f),
+            modifier = Modifier.padding(top = 18.dp),
         )
-        Spacer(Modifier.height(12.dp))
-        Button(
+        OutlinedButton(
             onClick = onStudy,
             shape = RectangleShape,
-            modifier = Modifier.fillMaxWidth().height(52.dp),
-        ) { Text("Começar a estudar agora", fontWeight = FontWeight.Bold) }
+            modifier = Modifier.fillMaxWidth().padding(top = 6.dp).height(48.dp),
+        ) { Text("Ligar o cronômetro", fontWeight = FontWeight.Bold) }
 
-        Text(
-            "Rotina: segunda, quarta e sexta, 1 hora à noite; sábado, 3 horas. " +
-                "Terça e quinta ficam para a Formação em Análise de Dados. Domingo é folga.",
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            fontSize = 14.sp,
-            modifier = Modifier.padding(top = 14.dp, bottom = 24.dp),
-        )
+        // ---------- Revisão do mês ----------
+        val reviewed = reviews.any { it.month == monthKey(today) }
+        if (today.dayOfMonth >= 25 && !reviewed) {
+            Column(
+                Modifier
+                    .padding(top = 16.dp)
+                    .fillMaxWidth()
+                    .background(MaterialTheme.colorScheme.surfaceVariant)
+                    .padding(14.dp),
+            ) {
+                Text("Fim de mês: hora da revisão", fontWeight = FontWeight.Bold)
+                Text(
+                    "30 minutos para ver o que andou, o que travou e o que ajustar.",
+                    fontSize = 14.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                OutlinedButton(onClick = nav.onReview, shape = RectangleShape, modifier = Modifier.padding(top = 8.dp)) {
+                    Text("Fazer a revisão")
+                }
+            }
+        }
+
+        // ---------- Tarefas desta semana ----------
+        val thisWeek = if (week > 0) planned.filter { it.week == week || (it.week < week && !it.done) } else
+            planned.filter { it.week == 1 }
+        SectionTitle(if (week > 0) "Tarefas desta semana" else "Tarefas da primeira semana")
+        if (thisWeek.isEmpty()) {
+            Text(
+                "Nada previsto para esta semana. Avance na próxima tarefa ou num curso complementar.",
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        thisWeek.forEach { s ->
+            StepRow(
+                step = s,
+                caption = if (s.week < week) "atrasada · semana ${s.week}" else null,
+                onToggle = { vm.toggleStep(s) },
+                onOpen = stepOpener(s, nav, openLink),
+            )
+        }
+        Box(Modifier.height(24.dp))
     }
 }
+
+private fun buildPlanText(today: LocalDate): String = "Hoje: " + planFor(today.dayOfWeek)

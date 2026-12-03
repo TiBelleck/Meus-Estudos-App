@@ -22,12 +22,13 @@ import io.github.tibelleck.meusestudos.data.AppDatabase
 import io.github.tibelleck.meusestudos.data.Prefs
 import java.time.DayOfWeek
 import java.time.Duration
+import java.time.LocalDate
 import java.time.LocalDateTime
 import java.util.concurrent.TimeUnit
 
 /**
- * Lembretes de estudo: segunda, quarta e sexta num horário,
- * sábado em outro. Cada aviso agenda o próximo.
+ * Lembretes de estudo: segunda a sexta num horário, sábado em outro.
+ * Domingo é folga. Cada aviso agenda o próximo.
  */
 object Reminders {
 
@@ -49,7 +50,9 @@ object Reminders {
     fun nextTrigger(prefs: Prefs, now: LocalDateTime = LocalDateTime.now()): LocalDateTime? {
         val slots = mapOf(
             DayOfWeek.MONDAY to prefs.weekdayTime,
+            DayOfWeek.TUESDAY to prefs.weekdayTime,
             DayOfWeek.WEDNESDAY to prefs.weekdayTime,
+            DayOfWeek.THURSDAY to prefs.weekdayTime,
             DayOfWeek.FRIDAY to prefs.weekdayTime,
             DayOfWeek.SATURDAY to prefs.saturdayTime,
         )
@@ -115,13 +118,19 @@ class ReminderWorker(
 ) : CoroutineWorker(context, params) {
 
     override suspend fun doWork(): Result {
-        val next = AppDatabase.get(applicationContext).dao()
-            .allCourses()
-            .firstOrNull { !it.done }
-        val text = if (next != null) {
-            "Próximo curso: ${next.name} (${next.org}). Abra o app e comece o cronômetro."
-        } else {
-            "Você concluiu todo o plano! Que tal atualizar o LinkedIn?"
+        val today = LocalDate.now()
+        val text = when (today.dayOfWeek) {
+            DayOfWeek.TUESDAY, DayOfWeek.THURSDAY ->
+                "Hoje é dia da Formação em Análise de Dados. 1 hora e anotações."
+            DayOfWeek.SATURDAY ->
+                "Sábado de projeto: 3 horas seguidas. Abra o app e veja o projeto da semana."
+            else -> {
+                val next = AppDatabase.get(applicationContext).dao()
+                    .allSteps()
+                    .firstOrNull { !it.done && it.week > 0 }
+                if (next != null) "Próxima tarefa: ${next.title}"
+                else "Você terminou o cronograma! Hora de escolher o próximo passo."
+            }
         }
         Reminders.show(applicationContext, text)
         Reminders.schedule(applicationContext)
