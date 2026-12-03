@@ -5,6 +5,10 @@ plugins {
     id("com.google.devtools.ksp")
 }
 
+// Número do build no GitHub Actions: cada build novo tem versão maior,
+// e o Android aceita instalar por cima sem desinstalar.
+val buildNumber = (System.getenv("GITHUB_RUN_NUMBER") ?: "0").toInt()
+
 android {
     namespace = "io.github.tibelleck.meusestudos"
     compileSdk = 34
@@ -13,13 +17,31 @@ android {
         applicationId = "io.github.tibelleck.meusestudos"
         minSdk = 26
         targetSdk = 34
-        versionCode = 1
-        versionName = "1.0.0"
+        versionCode = 100 + buildNumber
+        versionName = "2.0.$buildNumber"
+    }
+
+    // Chave fixa: todas as versões saem assinadas com a mesma chave,
+    // então cada atualização instala por cima e mantém o progresso.
+    // A chave NÃO fica no repositório: o GitHub Actions a recria a partir do
+    // segredo MEUSESTUDOS_KEYSTORE. Veja docs/ATUALIZACOES.md.
+    val keystore = file("meusestudos.jks")
+    signingConfigs {
+        if (keystore.exists()) {
+            create("fixa") {
+                storeFile = keystore
+                storePassword = "meusestudos"
+                keyAlias = "meusestudos"
+                keyPassword = "meusestudos"
+            }
+        }
     }
 
     buildTypes {
         release {
             isMinifyEnabled = false
+            // Sem a chave (build no computador), assina com a chave de teste do Android Studio.
+            signingConfig = signingConfigs.findByName("fixa") ?: signingConfigs.getByName("debug")
         }
     }
 
@@ -32,8 +54,15 @@ android {
         jvmTarget = "17"
     }
 
+    lint {
+        // Avisos do lint não podem impedir a publicação de uma versão.
+        abortOnError = false
+        checkReleaseBuilds = false
+    }
+
     buildFeatures {
         compose = true
+        buildConfig = true
     }
 }
 

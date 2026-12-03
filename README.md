@@ -1,8 +1,8 @@
-# Meus Estudos — app Android para organizar estudos e certificações
+# Meus Estudos — app Android para uma trilha de estudos em dados e IA
 
-App nativo para Android que organiza um plano de estudos de **IA, dados e TI**: mostra o próximo curso, lembra a hora de estudar, cronometra as sessões, guarda os certificados e exporta as horas estudadas para análise no Excel ou no Power BI.
+App nativo para Android que guia uma transição de carreira para **análise de dados e automação com IA**, semana a semana: mostra a tarefa do dia, lembra a hora de estudar, cronometra as sessões, acompanha cursos, certificados e projetos de portfólio, e exporta as horas estudadas para análise no Power BI.
 
-Feito por **Tiago** ([@TiBelleck](https://github.com/TiBelleck)) como projeto de portfólio, durante a transição de carreira para a área de dados e automação com IA.
+Feito por **Tiago** ([@TiBelleck](https://github.com/TiBelleck)) como projeto de portfólio.
 
 ![Android](https://img.shields.io/badge/Android-8.0%2B-3DDC84?logo=android&logoColor=white)
 ![Kotlin](https://img.shields.io/badge/Kotlin-2.0-7F52FF?logo=kotlin&logoColor=white)
@@ -10,34 +10,56 @@ Feito por **Tiago** ([@TiBelleck](https://github.com/TiBelleck)) como projeto de
 
 ---
 
+## Baixar e instalar
+
+1. No celular, abra **[MeusEstudos.apk (versão mais recente)](https://github.com/TiBelleck/Meus-Estudos-App/releases/latest/download/MeusEstudos.apk)** no Chrome.
+2. Toque no arquivo baixado. Se o Android pedir, autorize a **instalação de apps desconhecidos** para o Chrome.
+3. Se o Play Protect avisar que não conhece o app, toque em **Mais detalhes → Instalar mesmo assim** (o app não vem da Play Store).
+4. Abra o app, vá em **Ajustes** (engrenagem) e ative os lembretes.
+
+**Atualizar:** baixe o APK novo pelo mesmo link e instale por cima. O progresso continua.
+
+> Quem instalou a versão 1.0.0 precisa desinstalá-la uma única vez antes de instalar a 2.0, porque a 2.0 passou a usar uma chave de assinatura fixa.
+
 ## O que o app faz
 
 | Tela | Funções |
 | --- | --- |
-| **Hoje** | Dia e plano do dia, próximo curso com botão para abrir o site, horas estudadas na semana contra a meta |
-| **Cursos** | 26 cursos em 4 fases, com checklist, duração, idioma e tipo de certificado |
-| **Curso** | Anotações próprias, anexo do certificado (foto ou PDF), link de verificação, compartilhar |
-| **Estudar** | Cronômetro que continua contando com o app fechado, lançamento manual de minutos, histórico |
-| **Progresso** | Percentual do plano, progresso por fase, horas das últimas 6 semanas, exportação em CSV |
-| **Ajustes** | Lembretes por notificação (seg, qua, sex e sáb), horários e meta semanal |
+| **Hoje** | Dia e rotina do dia, semana e etapa do cronograma, próxima tarefa (com aviso de atraso), tarefas da semana, horas contra a meta, aviso da revisão do mês |
+| **Trilha** | Cronograma em 10 etapas e 49 semanas, com datas reais; 36 cursos por etapa; **Biblioteca** com aulas grátis, livros abertos, bases de dados, ferramentas e como entrar em cada site |
+| **Estudar** | Cronômetro por curso ou projeto, que continua contando com o app fechado; lançamento manual; histórico |
+| **Projetos** | 10 projetos de portfólio com checklist em 3 ciclos (funciona, polido, apresentável), links e anotações |
+| **Progresso** | Percentual do cronograma, por etapa, horas das últimas 8 semanas, revisão do mês, prompts para estudar com IA, planilha CSV e cópia de segurança |
+| **Ajustes** | Lembretes (seg a sáb), horários, meta semanal e data de início do cronograma |
 
-Os dados ficam só no celular. O app não usa internet, exceto para abrir o site de cada curso.
+O cronograma inteiro está em **[docs/CRONOGRAMA.md](docs/CRONOGRAMA.md)**.
+
+Os dados ficam só no celular. O app não usa internet, exceto para abrir os sites dos cursos.
 
 ## Tecnologias
 
-- **Kotlin** e **Jetpack Compose** com Material 3, a forma atual de criar telas no Android
-- **Room** (SQLite): banco de dados local, com consultas SQL para cursos e sessões de estudo
-- **WorkManager**: agenda os lembretes, que continuam funcionando depois de reiniciar o celular
-- **Navigation Compose** e **ViewModel** com `StateFlow`, numa arquitetura simples de camadas (dados → ViewModel → telas)
-- **GitHub Actions**: compila o APK automaticamente a cada envio de código
+- **Kotlin** e **Jetpack Compose** com Material 3
+- **Room** (SQLite): cursos, tarefas, projetos, checklist, sessões e revisões, com consultas SQL
+- **WorkManager**: lembretes que continuam funcionando depois de reiniciar o celular
+- **Navigation Compose** e **ViewModel** com `StateFlow` (dados → ViewModel → telas)
+- **GitHub Actions**: compila e publica o APK sozinho a cada atualização
 
-## Como instalar no celular
+## Dados para análise
 
-1. Abra a aba **[Releases](../../releases)** deste repositório e baixe o arquivo `MeusEstudos.apk`.
-2. No Android, abra o arquivo. Se o celular pedir, autorize a **instalação de apps desconhecidos** para o navegador ou o gerenciador de arquivos.
-3. Abra o app **Meus Estudos** e, em **Ajustes**, ative os lembretes.
+Em **Progresso → Exportar planilha**, o app gera `meus-estudos-sessoes.csv`, separado por ponto e vírgula:
 
-> Enquanto ainda não houver release, o APK de cada build fica em **Actions** → último build → **Artifacts**.
+| coluna | exemplo |
+| --- | --- |
+| data | 2026-12-09 |
+| dia_semana | quarta-feira |
+| hora_inicio | 20:05 |
+| tipo | curso |
+| assunto | SQLBolt |
+| organizacao | SQLBolt |
+| etapa | 3 |
+| minutos | 55 |
+
+É a base do projeto *Painel das suas horas de estudo* (Power BI), que está na própria trilha.
 
 ## Como compilar
 
@@ -46,54 +68,37 @@ Requisitos: Android Studio (Koala ou mais novo) ou JDK 17.
 ```bash
 git clone https://github.com/TiBelleck/Meus-Estudos-App.git
 cd Meus-Estudos-App
-./gradlew assembleDebug
-# APK em app/build/outputs/apk/debug/app-debug.apk
+./gradlew assembleRelease
+# APK em app/build/outputs/apk/release/app-release.apk
 ```
-
-A cada envio para a branch `main`, o GitHub Actions compila o app e publica o APK na release da versão definida em `versionName` (`app/build.gradle.kts`). Para lançar uma versão nova, aumente `versionCode` e `versionName`.
 
 ## Estrutura do código
 
 ```
 app/src/main/java/io/github/tibelleck/meusestudos/
-├── MainActivity.kt
-├── data/            # Room: entidades, DAO, banco, lista de cursos (Seed) e preferências
-├── notify/          # Lembretes: canal de notificação e WorkManager
-├── ui/
-│   ├── AppViewModel.kt
-│   ├── MeusEstudosApp.kt   # navegação e barra de abas
-│   ├── screens/            # Hoje, Cursos, Curso, Estudar, Progresso, Ajustes
-│   └── theme/
-└── util/            # datas, semana, formatação
+├── data/
+│   ├── Seed.kt        # o plano: etapas, cursos, tarefas por semana, projetos
+│   ├── SeedSync.kt    # leva o plano ao banco sem perder o progresso
+│   ├── Entities.kt    # tabelas do Room
+│   ├── StudyDao.kt    # consultas SQL
+│   ├── Migrations.kt  # migrações do banco para versões futuras
+│   ├── Backup.kt      # cópia de segurança em JSON
+│   └── Prefs.kt       # preferências (lembretes, meta, data de início)
+├── notify/            # lembretes
+├── ui/                # navegação, ViewModel e telas
+└── util/              # datas, semanas do cronograma, rotina do dia
 ```
 
-## Dados para análise
+## Atualizações futuras
 
-Em **Progresso → Exportar planilha**, o app gera `meus-estudos-sessoes.csv`, separado por ponto e vírgula:
-
-| coluna | exemplo |
-| --- | --- |
-| data | 2026-12-02 |
-| dia_semana | quarta-feira |
-| hora_inicio | 20:05 |
-| curso | Claude 101 |
-| organizacao | Anthropic |
-| fase | 1 |
-| minutos | 55 |
-
-Esse arquivo serve de base para um painel no Power BI sobre a rotina de estudos (horas por semana, por fase, por dia da semana).
+As regras para mudar o plano ou o banco sem perder o progresso de ninguém estão em **[docs/ATUALIZACOES.md](docs/ATUALIZACOES.md)**.
 
 ## Próximos passos
 
 - [ ] Prints das telas neste README
-- [ ] Widget na tela inicial com o próximo curso
+- [ ] Widget na tela inicial com a tarefa do dia
 - [ ] Painel de horas no Power BI a partir do CSV
-- [ ] Backup e restauração dos dados
 
 ## Sobre os cursos
 
-O app guarda apenas o **nome, o link e as informações públicas** de cada curso. O conteúdo das aulas pertence a cada plataforma (Anthropic, Google, Fundação Bradesco, Enap, Cisco, IBM, Microsoft, MIT e outras) e é acessado no site delas, onde o certificado é emitido.
-
-## Licença
-
-[MIT](LICENSE)
+O app guarda apenas o **nome, o link e as informações públicas** de cada curso. O conteúdo das aulas pertence a cada plataforma e é acessado no site delas, onde o certificado é emitido. O cronograma foi montado com base em guias públicos de carreira em tecnologia e na experiência do autor; os textos do app são próprios.

@@ -3,7 +3,6 @@ name: Gerar APK
 on:
   push:
     branches: [ main ]
-    tags: [ "v*" ]
   pull_request:
   workflow_dispatch:
 
@@ -26,13 +25,40 @@ jobs:
       - name: Preparar o Gradle
         uses: gradle/actions/setup-gradle@v4
 
+      # A chave fixa vem do segredo do repositório (Settings → Secrets → Actions).
+      - name: Preparar a chave de assinatura
+        id: chave
+        env:
+          KEYSTORE: ${{ secrets.MEUSESTUDOS_KEYSTORE }}
+        run: |
+          if [ -n "$KEYSTORE" ]; then
+            printf '%s' "$KEYSTORE" | base64 -d > app/meusestudos.jks
+            echo "ok=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::warning title=Sem chave fixa::O segredo MEUSESTUDOS_KEYSTORE não existe. O APK não será publicado, para não quebrar a instalação por cima."
+            echo "ok=false" >> "$GITHUB_OUTPUT"
+          fi
+
       - name: Compilar o APK
         run: |
           chmod +x ./gradlew
-          ./gradlew assembleDebug --stacktrace
+          set -o pipefail
+          ./gradlew assembleRelease --stacktrace 2>&1 | tee build.log
+
+      # Se falhar, mostra os erros como avisos do GitHub (aparecem na página do build).
+      - name: Mostrar os erros de compilação
+        if: failure()
+        run: |
+          grep -E "^e: |error:|What went wrong" -A4 build.log | head -n 120 > erros.txt || true
+          if [ ! -s erros.txt ]; then tail -n 80 build.log > erros.txt; fi
+          python3 - <<'PY'
+          t = open("erros.txt", encoding="utf-8", errors="replace").read()
+          t = t.replace("%", "%25").replace("\r", "").replace("\n", "%0A")
+          print("::error title=Erros do build::" + t[:60000])
+          PY
 
       - name: Renomear o APK
-        run: cp app/build/outputs/apk/debug/app-debug.apk MeusEstudos.apk
+        run: cp app/build/outputs/apk/release/app-release.apk MeusEstudos.apk
 
       - name: Guardar o APK no build
         uses: actions/upload-artifact@v4
@@ -40,18 +66,13 @@ jobs:
           name: MeusEstudos-apk
           path: MeusEstudos.apk
 
-      - name: Ler a versão do app
-        id: versao
-        run: |
-          V=$(grep -oP 'versionName = "\K[^"]+' app/build.gradle.kts)
-          echo "nome=$V" >> "$GITHUB_OUTPUT"
-
       - name: Publicar na página de Releases
-        if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v')
+        if: github.ref == 'refs/heads/main' && steps.chave.outputs.ok == 'true'
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v${{ steps.versao.outputs.nome }}
-          name: Meus Estudos ${{ steps.versao.outputs.nome }}
+          tag_name: v2.0.${{ github.run_number }}
+          name: Meus Estudos 2.0.${{ github.run_number }}
           target_commitish: ${{ github.sha }}
           files: MeusEstudos.apk
+          make_latest: true
           generate_release_notes: true

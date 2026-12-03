@@ -74,17 +74,21 @@ fun CursoScreen(vm: AppViewModel, courseId: String, onBack: () -> Unit) {
 private fun CourseDetail(vm: AppViewModel, c: Course) {
     val context = LocalContext.current
 
-    ScreenHeader("Fase ${c.phase}")
+    val stage = io.github.tibelleck.meusestudos.data.Seed.stage(c.stage)
+    ScreenHeader("Etapa ${stage.number} — ${stage.title}")
     Text(c.name, fontSize = 26.sp, lineHeight = 30.sp, fontWeight = FontWeight.ExtraBold)
     Text(c.org, fontSize = 17.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
     Spacer(Modifier.height(8.dp))
     Text("Duração: ${c.duration} · Idioma: ${c.language}")
     Text("Certificado: ${c.certificate}")
+    if (c.optional) Text("Opcional: faça se sobrar tempo ou se a vaga pedir.", color = MaterialTheme.colorScheme.onSurfaceVariant)
 
     Spacer(Modifier.height(14.dp))
     FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Button(onClick = { openUrl(context, c.url) }, shape = RectangleShape) { Text("Abrir site do curso") }
-        OutlinedButton(onClick = { vm.toggleDone(c) }, shape = RectangleShape) {
+        if (c.url.isNotBlank()) {
+            Button(onClick = { openUrl(context, c.url) }, shape = RectangleShape) { Text("Abrir site do curso") }
+        }
+        OutlinedButton(onClick = { vm.toggleCourse(c) }, shape = RectangleShape) {
             Text(if (c.done) "Desmarcar concluído" else "Marcar como concluído")
         }
     }
