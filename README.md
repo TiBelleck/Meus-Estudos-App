@@ -26,7 +26,7 @@ Feito por **Tiago** ([@TiBelleck](https://github.com/TiBelleck)) como projeto de
 | Tela | Funções |
 | --- | --- |
 | **Hoje** | Dia e rotina do dia, semana e etapa do cronograma, próxima tarefa (com aviso de atraso), tarefas da semana, horas contra a meta, aviso da revisão do mês |
-| **Trilha** | Cronograma completo em 10 etapas e 49 semanas, com datas reais; lista de 36 cursos por etapa |
+| **Trilha** | Cronograma em 10 etapas e 49 semanas, com datas reais; 36 cursos por etapa; **Biblioteca** com aulas grátis, livros abertos, bases de dados, ferramentas e como entrar em cada site |
 | **Estudar** | Cronômetro por curso ou projeto, que continua contando com o app fechado; lançamento manual; histórico |
 | **Projetos** | 10 projetos de portfólio com checklist em 3 ciclos (funciona, polido, apresentável), links e anotações |
 | **Progresso** | Percentual do cronograma, por etapa, horas das últimas 8 semanas, revisão do mês, prompts para estudar com IA, planilha CSV e cópia de segurança |

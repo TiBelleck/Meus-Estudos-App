@@ -36,6 +36,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.tibelleck.meusestudos.data.Course
+import io.github.tibelleck.meusestudos.data.Library
 import io.github.tibelleck.meusestudos.data.Seed
 import io.github.tibelleck.meusestudos.data.Stage
 import io.github.tibelleck.meusestudos.data.Step
@@ -65,8 +66,13 @@ fun TrilhaScreen(vm: AppViewModel, nav: StepNav) {
         ) {
             Tab(selected = tab == 0, onClick = { tab = 0 }, text = { Text("Cronograma", fontWeight = FontWeight.Bold) })
             Tab(selected = tab == 1, onClick = { tab = 1 }, text = { Text("Cursos", fontWeight = FontWeight.Bold) })
+            Tab(selected = tab == 2, onClick = { tab = 2 }, text = { Text("Biblioteca", fontWeight = FontWeight.Bold) })
         }
-        if (tab == 0) Cronograma(vm, nav) else CursosList(vm, nav.onCourse)
+        when (tab) {
+            0 -> Cronograma(vm, nav)
+            1 -> CursosList(vm, nav.onCourse)
+            else -> BibliotecaList()
+        }
     }
 }
 
@@ -201,4 +207,54 @@ private fun CourseRow(c: Course, onToggle: () -> Unit, onOpen: () -> Unit) {
         }
     }
     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+}
+
+@Composable
+private fun BibliotecaList() {
+    val context = LocalContext.current
+    LazyColumn(Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
+        item {
+            Text(
+                "Tudo grátis. Toque para abrir. A etiqueta diz em que etapa da trilha cada coisa ajuda.",
+                fontSize = 14.sp,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(top = 12.dp),
+            )
+        }
+        Library.groups.forEachIndexed { gi, g ->
+            item(key = "g$gi") {
+                SectionTitle(g.title)
+                Text(g.intro, fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            items(g.items, key = { "g$gi-${it.url}" }) { r ->
+                Column(
+                    Modifier.fillMaxWidth().clickable { openUrl(context, r.url) }.padding(vertical = 10.dp),
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(r.name, fontWeight = FontWeight.SemiBold, fontSize = 16.sp, modifier = Modifier.weight(1f))
+                        if (r.stage.isNotBlank()) Tag(r.stage.uppercase())
+                    }
+                    Text(r.note, fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text("Abrir →", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
+                }
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            }
+        }
+        item(key = "acc") {
+            SectionTitle("Como entrar em cada site")
+        }
+        items(Library.accounts, key = { "a-${it.site}" }) { a ->
+            Column(Modifier.fillMaxWidth().clickable { openUrl(context, a.url) }.padding(vertical = 10.dp)) {
+                Text(a.site, fontWeight = FontWeight.SemiBold, fontSize = 16.sp)
+                Text(a.login, fontSize = 13.sp, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
+                Text(a.how, fontSize = 14.sp)
+            }
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+        }
+        item(key = "tips") {
+            SectionTitle("Dicas")
+            Library.tips.forEach { t -> Text("• $t", fontSize = 15.sp, modifier = Modifier.padding(vertical = 4.dp)) }
+            Spacer(Modifier.height(24.dp))
+        }
+    }
 }
